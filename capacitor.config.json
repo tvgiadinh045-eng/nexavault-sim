@@ -1,0 +1,8 @@
+{
+  "appId": "com.nexavault.sim",
+  "appName": "NexaVault",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  }
+}
