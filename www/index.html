@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NexaVault — Web3 Teaching Simulator</title>
+  <style>
+    :root {
+      --bg: #07080d;
+      --surface: #11131c;
+      --surface-2: #191c28;
+      --surface-glass: rgba(20, 23, 34, 0.78);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(99, 102, 241, 0.35);
+      --text: #f8fafc;
+      --text-muted: #8a94a6;
+      --primary: #6366f1;
+      --primary-2: #06b6d4;
+      --accent-grad: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+      --green: #10b981;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 20%, #131726 0%, #040508 75%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* iPhone Pro Frame */
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 100vh;
+      max-height: 874px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.06);
+    }
+
+    @media (min-width: 480px) {
+      .phone-frame {
+        height: 852px;
+        border-radius: 50px;
+        border: 9px solid #1b1e2b;
+      }
+    }
+
+    /* Dynamic Island & Status Bar */
+    .status-bar {
+      height: 48px;
+      padding: 14px 26px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 25;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      width: 112px;
+      height: 30px;
+      background: #000;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+    }
+    .island-cam {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1e293b 30%, #090d16 70%);
+    }
+
+    /* Splash Screen */
+    .splash-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, #151932 0%, #05060a 70%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s var(--spring), transform 0.6s var(--spring), visibility 0.6s;
+    }
+    .splash-screen.hidden {
+      opacity: 0;
+      transform: scale(1.06);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .logo-glow {
+      filter: drop-shadow(0 0 28px rgba(99, 102, 241, 0.55));
+      animation: floatLogo 2.2s ease-in-out infinite;
+    }
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
+    }
+    .splash-title {
+      margin-top: 18px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      background: var(--accent-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* PIN Lock Screen */
+    .pin-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 8, 13, 0.96);
+      backdrop-filter: blur(24px);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 78px 28px 46px;
+      transition: transform 0.5s var(--spring), opacity 0.4s ease;
+    }
+    .pin-screen.hidden {
+      opacity: 0;
+      transform: translateY(-32px) scale(0.98);
+      pointer-events: none;
+    }
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin: 26px 0 10px;
+      justify-content: center;
+    }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.22);
+      transition: all 0.24s var(--spring);
+    }
+    .pin-dot.filled {
+      background: var(--primary-2);
+      border-color: var(--primary-2);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.75);
+      animation: pinPop 0.26s var(--spring) forwards;
+    }
+    .pin-dot.success {
+      background: var(--green);
+      border-color: var(--green);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.85);
+      transform: scale(1.25);
+    }
+    .pin-dot.error {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.85);
+    }
+    @keyframes pinPop {
+      0% { transform: scale(0.75); }
+      55% { transform: scale(1.35); }
+      100% { transform: scale(1.15); }
+    }
+    .pin-dots.shake { animation: shake 0.38s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-11px); }
+      40% { transform: translateX(11px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 76px);
+      gap: 16px 26px;
+    }
+    .key-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 27px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.16s var(--spring), background 0.16s, border-color 0.16s, box-shadow 0.16s;
+    }
+    .key-btn:active {
+      background: rgba(99, 102, 241, 0.32);
+      border-color: rgba(6, 182, 212, 0.6);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+      transform: scale(0.88);
+    }
+    .key-btn.ghost {
+      background: transparent;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Header */
+    .app-header {
+      padding: 10px 18px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .account-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 13px 6px 7px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s var(--spring);
+    }
+    .account-pill:active { transform: scale(0.96); }
+    .avatar-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s var(--spring), background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.9); background: var(--surface-2); }
+
+    /* Scroll Area & Smooth Tab Transitions */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 18px 105px;
+      scrollbar-width: none;
+    }
+    .scroll-content::-webkit-scrollbar { display: none; }
+
+    .tab-view {
+      display: none;
+      animation: tabIn 0.34s var(--spring);
+    }
+    .tab-view.active { display: block; }
+    @keyframes tabIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero Balance Card */
+    .balance-card {
+      background: linear-gradient(145deg, rgba(28, 32, 52, 0.92) 0%, rgba(15, 17, 26, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 26px;
+      padding: 22px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .balance-card::before {
+      content: "";
+      position: absolute;
+      top: -60px;
+      right: -50px;
+      width: 170px;
+      height: 170px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.25), transparent 70%);
+      pointer-events: none;
+    }
+    .balance-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .currency-select {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .balance-amount {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin: 4px 0 8px;
+    }
+    .balance-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Quick Actions */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .action-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), background 0.18s;
+    }
+    .action-btn:active { transform: scale(0.92); background: var(--surface-2); }
+    .action-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: rgba(99, 102, 241, 0.14);
+      color: #818cf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Section Header */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 17px;
+      font-weight: 700;
+      margin: 10px 0 12px;
+    }
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--green);
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .live-dot::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: blink 1.5s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    /* Token Row */
+    .token-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .token-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.16s var(--spring), background 0.16s, border-color 0.2s;
+      animation: rowSlideIn 0.42s var(--spring) backwards;
+    }
+    @keyframes rowSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .token-row:active { transform: scale(0.98); background: var(--surface-2); }
+    .token-left { display: flex; align-items: center; gap: 12px; }
+    .token-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+    }
+    .token-name { font-size: 15px; font-weight: 700; }
+    .token-price-row { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .chg-pos { color: var(--green); font-weight: 600; }
+    .chg-neg { color: var(--red); font-weight: 600; }
+    .token-right { text-align: right; }
+    .token-val { font-size: 15px; font-weight: 700; }
+    .token-qty { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    /* Learn Cards */
+    .learn-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), border-color 0.2s;
+    }
+    .learn-card:active { transform: scale(0.98); border-color: var(--border-glow); }
+    .learn-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      margin-bottom: 8px;
+    }
+
+    /* Floating Glass Bottom Nav */
+    .bottom-nav {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      height: 66px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 34px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 6px;
+      z-index: 30;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 7px 12px;
+      border-radius: 22px;
+      transition: all 0.22s var(--spring);
+    }
+    .nav-item.active {
+      color: #fff;
+      background: rgba(99, 102, 241, 0.22);
+    }
+    .nav-item.active svg { stroke: #818cf8; }
+
+    /* Bottom Sheet Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      opacity: 0;
+      visibility: hidden;
+      display: flex;
+      align-items: flex-end;
+      transition: opacity 0.28s ease, visibility 0.28s;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal-sheet {
+      width: 100%;
+      background: #131622;
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding: 16px 20px 34px;
+      max-height: 85%;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.38s var(--spring);
+    }
+    .modal-backdrop.open .modal-sheet {
+      transform: translateY(0);
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.2);
+      margin: 0 auto 14px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .close-btn {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+    .form-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--primary); }
+    .primary-btn {
+      width: 100%;
+      background: var(--accent-grad);
+      color: #fff;
+      border: none;
+      border-radius: 15px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: transform 0.15s var(--spring);
+    }
+    .primary-btn:active { transform: scale(0.97); }
+    .secondary-btn {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .sim-badge {
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .tx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .tx-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Status Bar + Dynamic Island -->
+    <div class="status-bar">
+      <span id="clock">23:48</span>
+      <div class="dynamic-island"><div class="island-cam"></div></div>
+      <span style="font-size:12px;">5G • 94%</span>
+    </div>
+
+    <!-- Splash Screen with New Futuristic Logo -->
+    <div class="splash-screen" id="splash">
+      <svg class="logo-glow" width="94" height="94" viewBox="0 0 100 100" fill="none">
+        <defs>
+          <linearGradient id="nexaGrad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6366F1"/>
+            <stop offset="100%" stop-color="#06B6D4"/>
+          </linearGradient>
+        </defs>
+        <path d="M50 6L88 26V74L50 94L12 74V26L50 6Z" fill="url(#nexaGrad)" fill-opacity="0.16" stroke="url(#nexaGrad)" stroke-width="3"/>
+        <path d="M34 64V36L50 52L66 36V64" stroke="#F8FAFC" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="50" cy="24" r="3.5" fill="#06B6D4"/>
+      </svg>
+      <div class="splash-title">NEXAVAULT</div>
+      <p style="color:var(--text-muted); font-size:12px; margin-top:6px; letter-spacing:1.2px;">WEB3 LAB SIMULATOR</p>
+    </div>
+
+    <!-- 4-Digit PIN Lock Screen -->
+    <div class="pin-screen" id="pinScreen">
+      <div style="text-align:center;">
+        <svg width="46" height="46" viewBox="0 0 100 100" fill="none" style="margin-bottom:10px;">
+          <path d="M50 6L88 26V74L50 94L12 74V26L50 6Z" fill="url(#nexaGrad)" fill-opacity="0.22" stroke="url(#nexaGrad)" stroke-width="4"/>
+          <path d="M34 64V36L50 52L66 36V64" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2 style="margin:0; font-size:22px; font-weight:700;">Mở khóa NexaVault</h2>
+        <div class="pin-dots" id="pinDots">
+          <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+          <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+        </div>
+      </div>
+
+      <div class="keypad">
+        <button class="key-btn" onclick="pressPin('1')">1</button>
+        <button class="key-btn" onclick="pressPin('2')">2</button>
+        <button class="key-btn" onclick="pressPin('3')">3</button>
+        <button class="key-btn" onclick="pressPin('4')">4</button>
+        <button class="key-btn" onclick="pressPin('5')">5</button>
+        <button class="key-btn" onclick="pressPin('6')">6</button>
+        <button class="key-btn" onclick="pressPin('7')">7</button>
+        <button class="key-btn" onclick="pressPin('8')">8</button>
+        <button class="key-btn" onclick="pressPin('9')">9</button>
+        <button class="key-btn ghost" onclick="quickUnlock()">Face ID</button>
+        <button class="key-btn" onclick="pressPin('0')">0</button>
+        <button class="key-btn ghost" onclick="backspacePin()">Xóa</button>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="app-header">
+      <div class="account-pill" onclick="switchTab('settings')">
+        <div class="avatar-ring">N</div>
+        <span id="accountName">Account 1</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" title="Khóa ví" onclick="lockApp()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="3"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <div class="scroll-content">
+      <!-- TAB 1: HOME -->
+      <div id="tab-home" class="tab-view active">
+        <div class="balance-card">
+          <div class="balance-top">
+            <span style="font-size:13px; color:var(--text-muted); font-weight:600;">Tổng tài sản</span>
+            <select class="currency-select" id="currencySelect" onchange="changeCurrency(this.value)">
+              <option value="USD">USD ($)</option>
+              <option value="VND">VND (₫)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </div>
+          <div class="balance-amount" id="totalBalance">$0.00</div>
+          <div class="balance-sub">
+            <span class="chg-pos">+3.68% (24h)</span>
+            <span>•</span>
+            <span style="color:var(--text-muted); font-family:monospace;">0x71C...9A4E</span>
+          </div>
+        </div>
+
+        <div class="action-grid">
+          <button class="action-btn" onclick="openSendSim()">
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </div>
+            <span>Gửi</span>
+          </button>
+          <button class="action-btn" onclick="openReceiveSim()">
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 7 7 17M17 17H7V7"/></svg>
+            </div>
+            <span>Nhận</span>
+          </button>
+          <button class="action-btn" onclick="switchTab('swap')">
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7 16-4-4 4-4M3 12h18M17 8l4 4-4 4"/></svg>
+            </div>
+            <span>Hoán đổi</span>
+          </button>
+          <button class="action-btn" onclick="openHistoryModal()">
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <span>Lịch sử</span>
+          </button>
+        </div>
+
+        <div class="section-title">
+          <span>Danh mục tài sản</span>
+          <span class="live-dot" id="priceSourceBadge">Live</span>
+        </div>
+
+        <div class="token-list" id="tokenList"></div>
+      </div>
+
+      <!-- TAB 2: MARKETS -->
+      <div id="tab-markets" class="tab-view">
+        <div class="section-title">
+          <span>Thị trường thời gian thực</span>
+          <button class="currency-select" onclick="fetchLivePrices()">Làm mới</button>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:-4px; margin-bottom:14px;">
+          Chạm vào từng đồng tiền để xem biểu đồ biến động &amp; phân tích giảng dạy.
+        </p>
+        <div class="token-list" id="marketList"></div>
+      </div>
+
+      <!-- TAB 3: SWAP -->
+      <div id="tab-swap" class="tab-view">
+        <div class="section-title">
+          <span>Hoán đổi (DEX Simulator)</span>
+        </div>
+        <div class="balance-card">
+          <div class="form-group">
+            <label class="form-label">Từ đồng tiền</label>
+            <select class="form-input" id="swapFrom" onchange="updateSwapPreview()">
+              <option value="ETH">Ethereum (ETH)</option>
+              <option value="BTC">Bitcoin (BTC)</option>
+              <option value="SOL">Solana (SOL)</option>
+              <option value="BNB">BNB (BNB)</option>
+              <option value="USDT">Tether USD (USDT)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Số lượng</label>
+            <input type="number" class="form-input" id="swapAmount" value="0.5" step="any" oninput="updateSwapPreview()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sang đồng tiền</label>
+            <select class="form-input" id="swapTo" onchange="updateSwapPreview()">
+              <option value="USDT" selected>Tether USD (USDT)</option>
+              <option value="BTC">Bitcoin (BTC)</option>
+              <option value="ETH">Ethereum (ETH)</option>
+              <option value="SOL">Solana (SOL)</option>
+              <option value="BNB">BNB (BNB)</option>
+            </select>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border-radius:12px; padding:12px; margin-bottom:12px; font-size:12.5px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span style="color:var(--text-muted);">Ước tính nhận:</span>
+              <strong id="swapPreviewText" style="color:#06b6d4;">≈ 0.00 USDT</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:var(--text-muted);">Phí mạng (Gas Fee mẫu):</span>
+              <span>~$1.45 (0.0004 ETH)</span>
+            </div>
+          </div>
+          <button class="primary-btn" onclick="executeSwap()">Xác nhận Hoán đổi</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: LEARN (GIẢNG DẠY THỰC CHIẾN) -->
+      <div id="tab-learn" class="tab-view">
+        <div class="section-title">
+          <span>Học viện Web3 Thực chiến</span>
+        </div>
+        <div class="learn-card" onclick="openLesson('signing')">
+          <span class="learn-tag">Thực hành • Quan trọng</span>
+          <div style="font-size:15px; font-weight:700; margin-bottom:4px;">Mô phỏng Ký giao dịch &amp; Nhận diện Scam</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">Thử đọc một yêu cầu Approve hợp đồng thông minh để phân biệt giao dịch an toàn và bẫy rút ví.</div>
+        </div>
+        <div class="learn-card" onclick="openLesson('gas')">
+          <span class="learn-tag">Kiến thức nền tảng</span>
+          <div style="font-size:15px; font-weight:700; margin-bottom:4px;">Gas Fee &amp; Tốc độ xác nhận Blockchain</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">Cách tính phí Gwei, tại sao giao dịch bị kẹt và cách tối ưu phí mạng khi chuyển tiền.</div>
+        </div>
+        <div class="learn-card" onclick="openLesson('seed')">
+          <span class="learn-tag">Bảo mật ví</span>
+          <div style="font-size:15px; font-weight:700; margin-bottom:4px;">Private Key, Seed Phrase &amp; Ví lạnh</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">Hiểu đúng bản chất 12 từ khóa khôi phục và lý do tuyệt đối không chia sẻ cho bất kỳ ai.</div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PROFILE (CHỨA TAG SIMULATION, CHỈNH TIỀN, MẬT KHẨU) -->
+      <div id="tab-settings" class="tab-view">
+        <div class="section-title">
+          <span>Hồ sơ &amp; Điều khiển</span>
+          <span class="sim-badge">SIMULATION • GIẢNG DẠY</span>
+        </div>
+        <div class="balance-card">
+          <div class="form-group">
+            <label class="form-label">Quản lý số dư &amp; Mệnh giá (Giảng dạy)</label>
+            <button class="primary-btn" onclick="openEditModal()" style="margin-top:0;">Chỉnh số tiền từng đồng</button>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <div class="form-group">
+            <label class="form-label">Bảo mật • Đổi mã PIN 6 số</label>
+            <input type="password" maxlength="6" inputmode="numeric" class="form-input" id="newPinInput" placeholder="Nhập 6 số mới (vd: 686868)" />
+            <button class="secondary-btn" onclick="saveNewPin()">Lưu mã PIN mới</button>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <button class="secondary-btn" onclick="openAccountModal()">Đổi tên tài khoản hiển thị</button>
+          <button class="secondary-btn" onclick="resetDemoData()" style="color:var(--red);">Khôi phục dữ liệu mẫu ban đầu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Glass Bottom Navigation -->
+    <div class="bottom-nav">
+      <div class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Ví</span>
+      </div>
+      <div class="nav-item" data-tab="markets" onclick="switchTab('markets')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span>Thị trường</span>
+      </div>
+      <div class="nav-item" data-tab="swap" onclick="switchTab('swap')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 16-4-4 4-4M3 12h18M17 8l4 4-4 4"/></svg>
+        <span>Hoán đổi</span>
+      </div>
+      <div class="nav-item" data-tab="learn" onclick="switchTab('learn')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l10-4 10 4-10 4z"/><path d="M6 10v6c0 2 2.7 3.5 6 3.5s6-1.5 6-3.5v-6"/></svg>
+        <span>Học tập</span>
+      </div>
+      <div class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        <span>Hồ sơ</span>
+      </div>
+    </div>
+
+    <!-- Edit Balance Modal -->
+    <div class="modal-backdrop" id="editModal">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <div class="modal-header">
+          <div class="modal-title">Chỉnh số tiền &amp; mệnh giá</div>
+          <button class="close-btn" onclick="closeModal('editModal')">✕</button>
+        </div>
+        <div id="editFields"></div>
+        <button class="primary-btn" onclick="saveBalances()">Lưu thay đổi</button>
+      </div>
+    </div>
+
+    <!-- Generic Action Modal -->
+    <div class="modal-backdrop" id="actionModal">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
+        <div class="modal-header">
+          <div class="modal-title" id="actionModalTitle">Chi tiết</div>
+          <button class="close-btn" onclick="closeModal('actionModal')">✕</button>
+        </div>
+        <div id="actionModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_TOKENS = [
+      { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', color: 'linear-gradient(135deg,#f7931a,#d97706)', priceUsd: 96500, change24h: 3.52, balance: 0.25 },
+      { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', color: 'linear-gradient(135deg,#627eea,#4338ca)', priceUsd: 3420, change24h: 4.32, balance: 2.5 },
+      { id: 'solana', symbol: 'SOL', name: 'Solana', color: 'linear-gradient(135deg,#14f195,#9945ff)', priceUsd: 215, change24h: 6.20, balance: 12 },
+      { id: 'binancecoin', symbol: 'BNB', name: 'BNB', color: 'linear-gradient(135deg,#f3ba2f,#ca8a04)', priceUsd: 685, change24h: 3.05, balance: 3 },
+      { id: 'tether', symbol: 'USDT', name: 'Tether USD', color: 'linear-gradient(135deg,#26a17b,#0f766e)', priceUsd: 1.00, change24h: 0.01, balance: 1500 }
+    ];
+
+    const FX_RATES = {
+      USD: { rate: 1, symbol: '$', locale: 'en-US' },
+      VND: { rate: 25400, symbol: '₫', locale: 'vi-VN' },
+      EUR: { rate: 0.95, symbol: '€', locale: 'de-DE' }
+    };
+
+    let state = JSON.parse(localStorage.getItem('nexa_sim_state')) || {
+      pin: '123456',
+      currency: 'USD',
+      accountName: 'Account 1',
+      tokens: DEFAULT_TOKENS,
+      history: [
+        { type: 'Nhận', detail: '+0.25 BTC từ Binance', time: 'Hôm nay, 14:20', status: 'Hoàn tất' },
+        { type: 'Hoán đổi', detail: '1,000 USDT → 0.29 ETH', time: 'Hôm qua, 09:15', status: 'Hoàn tất' }
+      ]
+    };
+    if (!state.pin || state.pin.length !== 6) { state.pin = '123456'; }
+
+    let enteredPin = '';
+    function saveState() { localStorage.setItem('nexa_sim_state', JSON.stringify(state)); }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent =
+        now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    }
+    setInterval(updateClock, 10000); updateClock();
+
+    setTimeout(() => document.getElementById('splash').classList.add('hidden'), 1200);
+
+    function renderPinDots() {
+      document.querySelectorAll('#pinDots .pin-dot').forEach((d, i) => {
+        d.classList.remove('success', 'error');
+        d.classList.toggle('filled', i < enteredPin.length);
+      });
+    }
+
+    function pressPin(num) {
+      if (enteredPin.length >= 6) return;
+      enteredPin += num; renderPinDots();
+      if (enteredPin.length === 6) {
+        const dots = document.querySelectorAll('#pinDots .pin-dot');
+        if (enteredPin === state.pin) {
+          dots.forEach((d, idx) => setTimeout(() => d.classList.add('success'), idx * 35));
+          setTimeout(() => {
+            document.getElementById('pinScreen').classList.add('hidden');
+            enteredPin = ''; renderPinDots();
+          }, 340);
+        } else {
+          const dotsEl = document.getElementById('pinDots');
+          dots.forEach(d => d.classList.add('error'));
+          dotsEl.classList.add('shake');
+          setTimeout(() => { dotsEl.classList.remove('shake'); enteredPin = ''; renderPinDots(); }, 460);
+        }
+      }
+    }
+    function backspacePin() { enteredPin = enteredPin.slice(0, -1); renderPinDots(); }
+    function quickUnlock() { document.getElementById('pinScreen').classList.add('hidden'); enteredPin = ''; renderPinDots(); }
+    function lockApp() { enteredPin = ''; renderPinDots(); document.getElementById('pinScreen').classList.remove('hidden'); }
+
+    function formatFiat(usdAmount) {
+      const fx = FX_RATES[state.currency];
+      const val = usdAmount * fx.rate;
+      if (state.currency === 'VND') return Math.round(val).toLocaleString('vi-VN') + ' ₫';
+      return fx.symbol + val.toLocaleString(fx.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderAll() {
+      document.getElementById('currencySelect').value = state.currency;
+      document.getElementById('accountName').textContent = state.accountName;
+
+      let totalUsd = 0;
+      state.tokens.forEach(t => totalUsd += t.balance * t.priceUsd);
+      document.getElementById('totalBalance').textContent = formatFiat(totalUsd);
+
+      const tokenListEl = document.getElementById('tokenList');
+      const marketListEl = document.getElementById('marketList');
+      tokenListEl.innerHTML = ''; marketListEl.innerHTML = '';
+
+      state.tokens.forEach((t, idx) => {
+        const chgClass = t.change24h >= 0 ? 'chg-pos' : 'chg-neg';
+        const chgSign = t.change24h >= 0 ? '+' : '';
+        const holdingUsd = t.balance * t.priceUsd;
+
+        const rowHtml = `
+          <div class="token-row" onclick="openTokenChart(${idx})">
+            <div class="token-left">
+              <div class="token-icon" style="background:${t.color}">${t.symbol[0]}</div>
+              <div>
+                <div class="token-name">${t.name}</div>
+                <div class="token-price-row">${formatFiat(t.priceUsd)} • <span class="${chgClass}">${chgSign}${t.change24h.toFixed(2)}%</span></div>
+              </div>
+            </div>
+            <div class="token-right">
+              <div class="token-val">${formatFiat(holdingUsd)}</div>
+              <div class="token-qty">${Number(t.balance).toLocaleString('en-US', { maximumFractionDigits: 6 })} ${t.symbol}</div>
+            </div>
+          </div>
+        `;
+        tokenListEl.insertAdjacentHTML('beforeend', rowHtml);
+        marketListEl.insertAdjacentHTML('beforeend', rowHtml);
+      });
+      updateSwapPreview();
+    }
+
+    async function fetchLivePrices() {
+      const badge = document.getElementById('priceSourceBadge');
+      try {
+        const ids = state.tokens.map(t => t.id).join(',');
+        const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        state.tokens.forEach(t => {
+          if (data[t.id]) {
+            t.priceUsd = data[t.id].usd;
+            t.change24h = data[t.id].usd_24h_change || 0;
+          }
+        });
+        badge.textContent = 'Live';
+        saveState(); renderAll();
+      } catch (e) {
+        badge.textContent = 'Simulated';
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+    }
+
+    function changeCurrency(curr) { state.currency = curr; saveState(); renderAll(); }
+
+    function openTokenChart(idx) {
+      const t = state.tokens[idx];
+      const isUp = t.change24h >= 0;
+      const stroke = isUp ? '#10b981' : '#f43f5e';
+      const points = isUp
+        ? '0,70 40,62 80,68 120,42 160,48 200,26 240,32 280,14 320,18'
+        : '0,20 40,28 80,22 120,46 160,40 200,62 240,54 280,72 320,68';
+      document.getElementById('actionModalTitle').textContent = `${t.name} (${t.symbol})`;
+      document.getElementById('actionModalBody').innerHTML = `
+        <div style="font-size:28px; font-weight:800; margin-bottom:4px;">${formatFiat(t.priceUsd)}</div>
+        <div class="${isUp ? 'chg-pos' : 'chg-neg'}" style="font-size:13px; margin-bottom:16px;">${isUp ? '+' : ''}${t.change24h.toFixed(2)}% (24 giờ qua)</div>
+        <svg viewBox="0 0 320 90" width="100%" height="110" style="background:rgba(255,255,255,0.03); border-radius:16px; padding:10px; margin-bottom:14px;">
+          <polyline fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${points}" />
+        </svg>
+        <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+          <span>Số dư hiện tại:</span>
+          <strong style="color:#fff;">${t.balance} ${t.symbol} (${formatFiat(t.balance * t.priceUsd)})</strong>
+        </div>
+        <button class="primary-btn" onclick="closeModal('actionModal'); switchTab('swap');">Hoán đổi ${t.symbol} ngay</button>
+      `;
+      document.getElementById('actionModal').classList.add('open');
+    }
+
+    function openSendSim() {
+      document.getElementById('actionModalTitle').textContent = 'Gửi tài sản (Mô phỏng)';
+      document.getElementById('actionModalBody').innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Địa chỉ ví người nhận</label>
+          <input class="form-input" id="sendAddr" value="0x892A...4F12" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chọn đồng tiền &amp; Số lượng</label>
+          <div style="display:flex; gap:8px;">
+            <select class="form-input" id="sendSym" style="width:40%;">
+              ${state.tokens.map(t => `<option value="${t.symbol}">${t.symbol}</option>`).join('')}
+            </select>
+            <input type="number" step="any" class="form-input" id="sendAmt" value="0.1" />
+          </div>
+        </div>
+        <button class="primary-btn" onclick="confirmSendSim()">Ký &amp; Gửi giao dịch</button>
+      `;
+      document.getElementById('actionModal').classList.add('open');
+    }
+
+    function confirmSendSim() {
+      const sym = document.getElementById('sendSym').value;
+      const amt = parseFloat(document.getElementById('sendAmt').value) || 0;
+      const t = state.tokens.find(x => x.symbol === sym);
+      if (amt <= 0 || t.balance < amt) return alert('Số dư không đủ hoặc số lượng không hợp lệ!');
+      t.balance -= amt;
+      state.history.unshift({ type: 'Gửi', detail: `-${amt} ${sym} đến 0x892A...4F12`, time: 'Vừa xong', status: 'Hoàn tất' });
+      saveState(); renderAll(); closeModal('actionModal');
+      alert(`Đã mô phỏng gửi ${amt} ${sym} thành công!`);
+    }
+
+    function openReceiveSim() {
+      document.getElementById('actionModalTitle').textContent = 'Nhận tài sản (QR Ví)';
+      document.getElementById('actionModalBody').innerHTML = `
+        <div style="text-align:center; padding:10px 0;">
+          <div style="width:150px; height:150px; margin:0 auto 14px; background:#fff; border-radius:18px; padding:12px; display:grid; grid-template-columns:repeat(5,1fr); gap:4px;">
+            <div style="background:#000; grid-column:span 2; grid-row:span 2; border-radius:4px;"></div>
+            <div style="background:#000;"></div>
+            <div style="background:#000; grid-column:span 2; grid-row:span 2; border-radius:4px;"></div>
+            <div style="background:#000;"></div><div style="background:#000;"></div><div style="background:#000;"></div>
+            <div style="background:#000; grid-column:span 2; grid-row:span 2; border-radius:4px;"></div>
+            <div style="background:#000;"></div><div style="background:#000;"></div><div style="background:#000;"></div>
+          </div>
+          <div style="font-family:monospace; font-size:13px; background:var(--bg); padding:10px; border-radius:12px; border:1px solid var(--border);">
+            0x71C95B82E40A19F3C88B2A9A4E
+          </div>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">Địa chỉ ví mô phỏng dùng để minh họa khi giảng dạy.</p>
+        </div>
+      `;
+      document.getElementById('actionModal').classList.add('open');
+    }
+
+    function openHistoryModal() {
+      document.getElementById('actionModalTitle').textContent = 'Lịch sử giao dịch';
+      document.getElementById('actionModalBody').innerHTML = state.history.map(h => `
+        <div class="tx-row">
+          <div>
+            <div style="font-weight:700;">${h.type}: ${h.detail}</div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${h.time}</div>
+          </div>
+          <span class="chg-pos" style="font-size:12px;">${h.status}</span>
+        </div>
+      `).join('');
+      document.getElementById('actionModal').classList.add('open');
+    }
+
+    function openLesson(topic) {
+      const lessons = {
+        signing: {
+          title: 'Thực hành: Ký giao dịch (Approve)',
+          body: `
+            <div style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); border-radius:14px; padding:12px; margin-bottom:14px; font-size:13px;">
+              <strong>Cảnh báo mẫu:</strong> Trang web lạ yêu cầu quyền <code>setApprovalForAll()</code> cho toàn bộ USDT trong ví của bạn!
+            </div>
+            <p style="font-size:13.5px; color:var(--text-muted); line-height:1.55;">
+              Trong thực tế, hacker thường ngụy trang nút "Nhận Airdrop" thành lệnh cấp quyền rút toàn bộ token. Luôn kiểm tra kỹ tên hàm (Approve Unlimited) trước khi bấm Xác nhận.
+            </p>
+            <button class="primary-btn" onclick="closeModal('actionModal')">Tôi đã hiểu &amp; Từ chối ký</button>
+          `
+        },
+        gas: {
+          title: 'Gas Fee & Tốc độ mạng',
+          body: `
+            <p style="font-size:13.5px; color:var(--text-muted); line-height:1.6;">
+              • <strong>Gas Limit:</strong> Lượng tính toán tối đa cho giao dịch (chuyển ETH thường là 21,000 gas).<br/>
+              • <strong>Gwei:</strong> Đơn vị giá gas. Khi mạng đông, Gwei tăng khiến phí chuyển cao hơn.<br/>
+              • <strong>Mẹo giảng dạy:</strong> Dùng mạng Layer 2 (Arbitrum, Optimism, Base) để giảm phí xuống dưới $0.05.
+            </p>
+          `
+        },
+        seed: {
+          title: 'Bảo mật Seed Phrase (12-24 từ)',
+          body: `
+            <p style="font-size:13.5px; color:var(--text-muted); line-height:1.6;">
+              Seed Phrase chính là chìa khóa gốc tạo ra mọi địa chỉ ví. Bất kỳ ai có 12 từ này đều toàn quyền kiểm soát tài sản mà không cần mật khẩu 4 số trên điện thoại.
+            </p>
+          `
+        }
+      };
+      document.getElementById('actionModalTitle').textContent = lessons[topic].title;
+      document.getElementById('actionModalBody').innerHTML = lessons[topic].body;
+      document.getElementById('actionModal').classList.add('open');
+    }
+
+    function openEditModal() {
+      const fx = FX_RATES[state.currency];
+      let currentTotalUsd = 0;
+      state.tokens.forEach(t => currentTotalUsd += t.balance * t.priceUsd);
+      const currentTotalFiat = state.currency === 'VND'
+        ? Math.round(currentTotalUsd * fx.rate)
+        : Number((currentTotalUsd * fx.rate).toFixed(2));
+
+      const container = document.getElementById('editFields');
+      container.innerHTML = `
+        <div style="background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.3); border-radius:16px; padding:14px; margin-bottom:16px;">
+          <label class="form-label" style="color:#a5b4fc;">Đặt nhanh Tổng số tiền ví (${state.currency})</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" step="any" class="form-input" id="quickTotalInput" value="${currentTotalFiat}" />
+            <button class="primary-btn" style="width:auto; margin-top:0; padding:0 16px; white-space:nowrap;" onclick="applyQuickTotal()">Áp dụng</button>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">Tự động chia tỉ lệ các đồng coin theo tổng số tiền mới.</div>
+        </div>
+      `;
+      state.tokens.forEach((t, i) => {
+        container.insertAdjacentHTML('beforeend', `
+          <div class="form-group">
+            <label class="form-label">${t.name} (${t.symbol}) — Giá: ${formatFiat(t.priceUsd)}</label>
+            <input type="number" step="any" class="form-input" id="edit-bal-${i}" value="${t.balance}" />
+          </div>
+        `);
+      });
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function applyQuickTotal() {
+      const fx = FX_RATES[state.currency];
+      const targetFiat = parseFloat(document.getElementById('quickTotalInput').value);
+      if (isNaN(targetFiat) || targetFiat < 0) return alert('Vui lòng nhập số tiền hợp lệ!');
+      const targetUsd = targetFiat / fx.rate;
+
+      let currentTotalUsd = 0;
+      state.tokens.forEach(t => currentTotalUsd += t.balance * t.priceUsd);
+
+      if (currentTotalUsd <= 0) {
+        const usdt = state.tokens.find(t => t.symbol === 'USDT');
+        if (usdt) usdt.balance = targetUsd;
+      } else {
+        const ratio = targetUsd / currentTotalUsd;
+        state.tokens.forEach(t => {
+          t.balance = Number((t.balance * ratio).toFixed(6));
+        });
+      }
+      saveState(); renderAll(); openEditModal();
+    }
+
+    function saveBalances() {
+      state.tokens.forEach((t, i) => {
+        const val = parseFloat(document.getElementById(`edit-bal-${i}`).value);
+        t.balance = isNaN(val) || val < 0 ? 0 : val;
+      });
+      saveState(); renderAll(); closeModal('editModal');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function updateSwapPreview() {
+      const fromSym = document.getElementById('swapFrom').value;
+      const toSym = document.getElementById('swapTo').value;
+      const amt = parseFloat(document.getElementById('swapAmount').value) || 0;
+      const fromT = state.tokens.find(t => t.symbol === fromSym);
+      const toT = state.tokens.find(t => t.symbol === toSym);
+      if (!fromT || !toT) return;
+      document.getElementById('swapPreviewText').textContent = `≈ ${((amt * fromT.priceUsd) / toT.priceUsd).toFixed(6)} ${toSym}`;
+    }
+
+    function executeSwap() {
+      const fromSym = document.getElementById('swapFrom').value;
+      const toSym = document.getElementById('swapTo').value;
+      const amt = parseFloat(document.getElementById('swapAmount').value) || 0;
+      if (fromSym === toSym || amt <= 0) return alert('Chọn 2 đồng tiền khác nhau và số lượng > 0');
+      const fromT = state.tokens.find(t => t.symbol === fromSym);
+      const toT = state.tokens.find(t => t.symbol === toSym);
+      if (fromT.balance < amt) return alert(`Số dư ${fromSym} không đủ!`);
+      const out = (amt * fromT.priceUsd) / toT.priceUsd;
+      fromT.balance -= amt; toT.balance += out;
+      state.history.unshift({ type: 'Hoán đổi', detail: `${amt} ${fromSym} → ${out.toFixed(4)} ${toSym}`, time: 'Vừa xong', status: 'Hoàn tất' });
+      saveState(); renderAll();
+      alert(`Hoán đổi thành công ${amt} ${fromSym} sang ${out.toFixed(5)} ${toSym}!`);
+      switchTab('home');
+    }
+
+    function openAccountModal() {
+      document.getElementById('actionModalTitle').textContent = 'Đổi tên tài khoản';
+      document.getElementById('actionModalBody').innerHTML = `
+        <div class="form-group">
+          <label class="form-label">Tên tài khoản hiển thị</label>
+          <input class="form-input" id="accNameInput" value="${state.accountName}" />
+        </div>
+        <button class="primary-btn" onclick="saveAccountName()">Lưu</button>
+      `;
+      document.getElementById('actionModal').classList.add('open');
+    }
+    function saveAccountName() {
+      const v = document.getElementById('accNameInput').value.trim();
+      if (v) state.accountName = v;
+      saveState(); renderAll(); closeModal('actionModal');
+    }
+    function saveNewPin() {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{6}$/.test(val)) return alert('Vui lòng nhập đúng 6 chữ số!');
+      state.pin = val; saveState(); document.getElementById('newPinInput').value = '';
+      alert('Đã đổi mã PIN 6 số thành công!');
+    }
+    function resetDemoData() {
+      state.tokens = JSON.parse(JSON.stringify(DEFAULT_TOKENS));
+      state.currency = 'USD'; state.pin = '123456';
+      saveState(); renderAll(); alert('Đã khôi phục dữ liệu mẫu!');
+    }
+
+    renderAll(); fetchLivePrices(); setInterval(fetchLivePrices, 30000);
+  </script>
+</body>
+</html>
